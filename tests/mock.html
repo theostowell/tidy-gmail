@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html><head><title>mock gmail</title></head>
+<body>
+<header><div aria-label="Main menu">menu</div></header>
+<!-- Like real Gmail: the conversation toolbar lives outside [role="main"]. -->
+<div gh="mtb" id="convtb" style="display:none">
+  <div act="10" role="button" id="convdelete">Delete</div>
+</div>
+<span id="link_undo" style="display:none">Undo</span>
+<div role="main">
+  <div gh="tm">
+    <span role="checkbox" aria-checked="false" id="selall">all</span>
+    <div act="20" role="button" id="refresh">refresh</div>
+    <div act="10" role="button" id="tbdelete" style="display:none">Delete</div>
+    <div role="button" data-tooltip="Move to Inbox" id="tbinbox" style="display:none">Move to Inbox</div>
+  </div>
+  <div class="ae4"><div class="Cp"><table><tbody id="rows"></tbody></table></div></div>
+  <div id="conv" style="display:none">
+    <div class="iY">conversation body</div>
+  </div>
+</div>
+<script>
+// ---- A tiny fake Gmail (page world) ----------------------------------------
+window.log = [];
+const rowsEl = document.getElementById('rows');
+for (let i = 0; i < 5; i++) {
+  const tr = document.createElement('tr');
+  tr.className = 'zA' + (i === 2 ? ' btb' : ''); // j/k cursor on row 2
+  tr.id = 'r' + i;
+  tr.innerHTML = `<td><div role="checkbox" aria-checked="false">[ ]</div></td><td>Email ${i}</td><td><span data-tooltip="Delete">x</span></td>`;
+  rowsEl.append(tr);
+}
+const selected = () => [...document.querySelectorAll('tr.zA')].filter(r => r.querySelector('[role=checkbox]').getAttribute('aria-checked') === 'true');
+const syncToolbar = () => {
+  // Like Gmail, toolbar buttons appear a frame after the selection changes.
+  requestAnimationFrame(() => {
+    const any = selected().length > 0;
+    document.getElementById('tbdelete').style.display = any ? '' : 'none';
+  });
+};
+// Checkbox toggles on click only (mousedown/mouseup do nothing).
+document.addEventListener('click', (e) => {
+  const box = e.target.closest('tr.zA [role=checkbox]');
+  if (box) {
+    box.setAttribute('aria-checked', box.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+    syncToolbar();
+  }
+});
+// Gmail-like buttons act on mouseup.
+const trash = (how) => {
+  if (location.hash.length > 30) {
+    // What Gmail does next: 'stay' (shows Undo only), 'list', 'advance'
+    // (opens the next conversation), or 'nothing' (the trash failed).
+    const next = window.afterTrash || 'stay';
+    if (next === 'nothing') return;
+    log.push('trash:conversation:' + how);
+    document.getElementById('link_undo').style.display = '';
+    if (next === 'list') location.hash = location.hash.replace(/\/[A-Za-z0-9]{16,}$/, '');
+    if (next === 'advance') location.hash = location.hash.replace(/\/[A-Za-z0-9]{16,}$/, '/FMfcgzQXJWDsKmVdNEXTCONVERSATION99');
+    return;
+  }
+  const s = selected();
+  const target = s.length ? s : [document.querySelector('tr.zA.btb')].filter(Boolean);
+  target.forEach(r => { log.push('trash:' + r.id + ':' + how); r.remove(); });
+  syncToolbar();
+};
+document.addEventListener('mouseup', (e) => {
+  if (e.target.id === 'tbdelete' || e.target.id === 'convdelete') trash('button');
+  if (e.target.closest('tr.zA [data-tooltip=Delete]')) log.push('HOVER-DELETE-USED');
+});
+// Gmail's shortcut handler reads keyCode (page world).
+document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented) return;
+  log.push(`key:${e.key}:${e.keyCode}`);
+  if (e.keyCode === 51 && e.shiftKey) trash('key');
+  if (e.key === 's' && e.keyCode === 83) {
+    const s = selected();
+    (s.length ? s : [document.querySelector('tr.zA.btb')]).forEach(r => log.push('star:' + r.id + (s.length ? ':selected' : ':cursor')));
+  }
+  if (e.keyCode === 74 || e.keyCode === 75) { // j / k move the cursor
+    const rows = [...document.querySelectorAll('tr.zA')];
+    const i = rows.findIndex(r => r.classList.contains('btb'));
+    const n = Math.max(0, Math.min(rows.length - 1, i + (e.keyCode === 74 ? 1 : -1)));
+    rows[i]?.classList.remove('btb'); rows[n].classList.add('btb');
+  }
+});
+</script>
+</body></html>

@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Tidy Gmail",
+  "version": "0.3.1",
+  "description": "A calmer Gmail interface with extra keyboard shortcuts.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://mail.google.com/*"
+  ],
+  "action": {
+    "default_title": "Tidy Gmail",
+    "default_popup": "popup/popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "js": [
+        "src/page-keys.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "css": [
+        "styles/interface.css"
+      ],
+      "js": [
+        "src/prefs.js",
+        "src/gmail.js",
+        "src/interface.js",
+        "src/overlay.js",
+        "src/shortcuts.js",
+        "src/main.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "minimum_chrome_version": "111"
+}
